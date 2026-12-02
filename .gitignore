@@ -1,0 +1,6 @@
+# OS / editor ki faltu files
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/

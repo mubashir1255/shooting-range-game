@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Mubashir's Shooting Range</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+<!-- Range ka board / sign -->
+<div id="range-sign">
+    <span class="sign-light"></span>
+    <h1>Welcome to Mubashir's Shooting Range</h1>
+    <span class="sign-light"></span>
+</div>
+
+<p id="high-score-box">🏆 Practice High Score: <span id="high-score">0</span>
+    <button id="reset-high-score-btn">Reset</button>
+</p>
+<p>Score: <span id="score">0</span></p>
+<p>Time: <span id="time">60</span></p>
+
+<!-- Abhi kaun sa mode / level chal raha hai -->
+<p id="mode-info">Menu se CAMPAIGN ya PRACTICE chunein</p>
+
+<!-- Chuni hui gun -->
+<p id="gun-box">🔫 <span id="gun-name">Pistol</span> — <span id="gun-info"></span></p>
+<p id="controls-hint">Practice mein gun chunne ke liye deewar par click karein ya <b>1–6</b> dabayein · <b>R</b> ya Right-Click = Reload · Sniper par Right-Click daba kar rakho = <b>Scope</b> · <b>Esc</b> = Pause · <b>M</b> = Mute</p>
+
+<!-- Crosshair ki shape aur rang -->
+<div id="crosshair-settings">
+    <span class="settings-label">Crosshair:</span>
+    <button class="ch-style-btn" data-style="classic" title="Classic"><span class="crosshair-shape classic"></span></button>
+    <button class="ch-style-btn" data-style="cross" title="Cross"><span class="crosshair-shape cross"></span></button>
+    <button class="ch-style-btn" data-style="dot" title="Dot"><span class="crosshair-shape dot"></span></button>
+    <button class="ch-style-btn" data-style="circle-dot" title="Circle + Dot"><span class="crosshair-shape circle-dot"></span></button>
+
+    <span class="settings-label">Rang:</span>
+    <button class="ch-color-btn" data-color="rgb(0, 213, 255)" title="Cyan"></button>
+    <button class="ch-color-btn" data-color="#39ff14" title="Green"></button>
+    <button class="ch-color-btn" data-color="#ff2d2d" title="Red"></button>
+    <button class="ch-color-btn" data-color="#ffd400" title="Yellow"></button>
+    <button class="ch-color-btn" data-color="#ff3df2" title="Pink"></button>
+    <button class="ch-color-btn" data-color="#ffffff" title="White"></button>
+
+    <span class="settings-label">Awaaz:</span>
+    <button id="mute-btn" title="Awaaz band / chalu (M)">🔊</button>
+    <input type="range" id="volume-slider" min="0" max="100" value="80" title="Volume">
+</div>
+
+   <p> <button id="start-btn">Menu</button></p>
+
+<!-- Range: beech mein game area, dono taraf deewar par lage hathiyar -->
+<div id="range">
+
+    <!-- ===== Baayein deewar: handguns aur shotgun ===== -->
+    <aside class="gun-rack">
+        <div class="gun-mount" data-gun="pistol" title="Ye gun chuno (1)">
+            <span class="gun-key">1</span>
+            <!-- Pistol -->
+            <svg viewBox="0 0 120 80" class="gun" aria-hidden="true">
+                <path class="metal-dark" d="M20 34 L46 34 L40 74 L12 74 Z"/>
+                <path class="grip-lines" d="M22 42 L40 42 M20 50 L38 50 M18 58 L36 58 M16 66 L34 66"/>
+                <rect class="metal-dark" x="28" y="34" width="76" height="7"/>
+                <path class="trigger-guard" d="M46 41 Q46 55 60 55 Q70 55 70 41"/>
+                <path class="trigger-guard" d="M54 41 Q55 47 58 50"/>
+                <rect class="metal" x="12" y="15" width="96" height="19" rx="2"/>
+                <path class="slide-lines" d="M18 18 V31 M22 18 V31 M26 18 V31 M30 18 V31"/>
+                <rect class="metal-dark" x="102" y="11" width="4" height="4"/>
+                <rect class="metal-dark" x="14" y="11" width="6" height="4"/>
+            </svg>
+            <span class="gun-label">PISTOL</span>
+        </div>
+
+        <div class="gun-mount" data-gun="revolver" title="Ye gun chuno (2)">
+            <span class="gun-key">2</span>
+            <!-- Revolver -->
+            <svg viewBox="0 0 130 80" class="gun" aria-hidden="true">
+                <path class="wood" d="M26 34 Q22 56 14 72 L34 74 Q38 56 44 38 Z"/>
+                <rect class="metal" x="64" y="20" width="62" height="9" rx="1"/>
+                <rect class="metal-dark" x="64" y="29" width="34" height="5"/>
+                <rect class="metal-dark" x="120" y="16" width="4" height="4"/>
+                <path class="metal-dark" d="M24 22 L66 18 L66 40 L28 40 Z"/>
+                <rect class="metal" x="40" y="17" width="26" height="22" rx="4"/>
+                <path class="slide-lines" d="M46 19 V37 M53 19 V37 M60 19 V37"/>
+                <path class="metal-dark" d="M24 22 L16 14 L20 12 L30 20 Z"/>
+                <path class="trigger-guard" d="M40 40 Q40 54 52 54 Q60 54 60 40"/>
+                <path class="trigger-guard" d="M47 40 Q48 46 51 49"/>
+            </svg>
+            <span class="gun-label">REVOLVER</span>
+        </div>
+
+        <div class="gun-mount" data-gun="shotgun" title="Ye gun chuno (3)">
+            <span class="gun-key">3</span>
+            <!-- Shotgun (pump action) -->
+            <svg viewBox="0 0 220 60" class="gun" aria-hidden="true">
+                <path class="wood" d="M52 16 L6 20 Q2 21 2 25 L2 42 Q2 46 6 45 L40 36 L52 34 Z"/>
+                <path class="wood" d="M40 34 L52 34 L50 46 L42 46 Z"/>
+                <rect class="metal" x="70" y="17" width="146" height="5" rx="1"/>
+                <rect class="metal-dark" x="70" y="23" width="112" height="5" rx="1"/>
+                <rect class="metal-dark" x="50" y="15" width="40" height="18" rx="2"/>
+                <rect class="wood" x="104" y="21" width="44" height="10" rx="3"/>
+                <path class="slide-lines" d="M110 23 V29 M116 23 V29 M122 23 V29 M128 23 V29 M134 23 V29 M140 23 V29"/>
+                <path class="trigger-guard" d="M58 33 Q58 44 68 44 Q76 44 76 33"/>
+                <circle class="metal-dark" cx="213" cy="15" r="1.8"/>
+            </svg>
+            <span class="gun-label">SHOTGUN</span>
+        </div>
+    </aside>
+
+        <div id="game-area">
+        <!-- "World": targets, hole aur popups yahan bante hain. Sniper scope isi ko zoom
+             karta hai, aur bhaari guns par yahi jhatka (shake) khata hai -->
+        <div id="world"></div>
+
+        <!-- Sniper scope ka kaala gola aur reticle -->
+        <div id="scope"><span id="scope-dot"></span></div>
+
+        <!-- Goli chalne par crosshair par pal bhar ki roshni -->
+        <div id="muzzle-flash"></div>
+
+        <!-- HUD: combo, goliyan aur reload -->
+        <div id="combo"></div>
+        <div id="ammo-box">
+            <span id="ammo-label">AMMO</span>
+            <span id="ammo-count">12 / 12</span>
+            <div id="reload-bar"></div>
+        </div>
+        <div id="reload-msg"></div>
+
+        <!-- Campaign: agla star kitna door hai -->
+        <div id="star-progress">
+            <span id="star-progress-text"></span>
+            <div id="star-progress-bar"><span></span></div>
+        </div>
+        <div id="countdown"></div>
+
+        <div id="crosshair" class="crosshair-shape classic"></div>
+
+        <!-- ===== Screens (game area ke andar) ===== -->
+
+        <!-- Main menu -->
+        <div id="menu-screen" class="screen">
+            <h2 class="screen-title">SHOOTING RANGE</h2>
+            <p class="screen-sub">Mode chunein</p>
+            <div class="menu-buttons">
+                <button class="big-btn" id="campaign-btn">
+                    CAMPAIGN
+                    <small>6 levels · terrorists aur civilians</small>
+                </button>
+                <button class="big-btn alt" id="practice-btn">
+                    PRACTICE
+                    <small>Bullseye · koi bhi gun · high score</small>
+                </button>
+            </div>
+            <div class="menu-buttons">
+                <button class="small-btn" id="tutorial-btn">❓ How to Play</button>
+                <button class="small-btn" id="achievements-btn">🏆 Achievements <span id="achievement-count"></span></button>
+            </div>
+        </div>
+
+        <!-- Campaign: level chunne ki screen -->
+        <div id="levels-screen" class="screen">
+            <h2 class="screen-title">CAMPAIGN</h2>
+            <p class="screen-sub">Level pass karo (kam se kam 1 ⭐) to agla khulega</p>
+            <div id="level-grid"></div>
+            <div class="menu-buttons">
+                <button class="small-btn" id="levels-back-btn">← Menu</button>
+                <button class="small-btn danger" id="reset-progress-btn">Reset Progress</button>
+            </div>
+        </div>
+
+        <!-- Level shuru hone se pehle ki maloomat -->
+        <div id="intro-screen" class="screen">
+            <p class="screen-sub" id="intro-number">LEVEL 1</p>
+            <h2 class="screen-title" id="intro-name">Pehla Din</h2>
+            <p id="intro-gun">🔫 Pistol</p>
+            <p id="intro-desc"></p>
+            <div id="intro-legend"></div>
+            <p id="intro-stars"></p>
+            <div class="menu-buttons">
+                <button class="small-btn" id="intro-back-btn">← Levels</button>
+                <button class="big-btn" id="intro-start-btn">START</button>
+            </div>
+        </div>
+
+        <!-- Pause -->
+        <div id="pause-screen" class="screen">
+            <h2 class="screen-title">PAUSED</h2>
+            <p class="screen-sub">Esc dabao ya Resume karo</p>
+            <div class="menu-buttons">
+                <button class="small-btn" id="pause-menu-btn">Menu</button>
+                <button class="small-btn" id="pause-restart-btn">Restart</button>
+                <button class="big-btn" id="pause-resume-btn">RESUME</button>
+            </div>
+        </div>
+
+        <!-- How to Play -->
+        <div id="tutorial-screen" class="screen">
+            <h2 class="screen-title">HOW TO PLAY</h2>
+            <div id="tutorial-cards">
+                <div class="tutorial-card">
+                    <div class="tutorial-art" data-art="terrorist"></div>
+                    <b>Terrorist — MAARO</b>
+                    <span>Sar = 5 · Seena = 3 · Baqi = 1</span>
+                </div>
+                <div class="tutorial-card">
+                    <div class="tutorial-art" data-art="civilian"></div>
+                    <b>Civilian — MAT MAARO</b>
+                    <span>Goli lagi to −10</span>
+                </div>
+                <div class="tutorial-card">
+                    <div class="tutorial-art wide" data-art="hostage"></div>
+                    <b>Hostage — sirf terrorist ka sar</b>
+                    <span>RESCUE! · Hostage ko lagi to −15</span>
+                </div>
+            </div>
+            <ul id="tutorial-controls">
+                <li><b>Left-Click</b> goli · jaldi maaro to <b>⚡ QUICK +2</b></li>
+                <li><b>R</b> / Right-Click reload · Sniper par Right-Click daba kar rakho = scope</li>
+                <li>Lagatar hit = <b>COMBO</b> bonus · Miss par points katte hain</li>
+                <li><b>Esc</b> pause · <b>M</b> mute · Practice mein <b>1–6</b> se gun</li>
+            </ul>
+            <button class="big-btn" id="tutorial-ok-btn">SAMAJH GAYA!</button>
+        </div>
+
+        <!-- Achievements -->
+        <div id="achievements-screen" class="screen">
+            <h2 class="screen-title">ACHIEVEMENTS</h2>
+            <div id="achievement-list"></div>
+            <button class="small-btn" id="achievements-back-btn">← Menu</button>
+        </div>
+
+        <!-- Round / level khatam hone par -->
+        <div id="result-screen" class="screen">
+            <h2 class="screen-title" id="result-title">GAME OVER</h2>
+            <div id="result-stars"></div>
+            <p>Your final score is <span id="final-score">0</span></p>
+            <p id="new-high-score">NEW HIGH SCORE!</p>
+
+            <!-- Round ki report -->
+            <div id="stats">
+                <div><span id="stat-shots">0</span>Goliyan</div>
+                <div><span id="stat-hits">0</span>Hits</div>
+                <div><span id="stat-accuracy">0%</span>Accuracy</div>
+                <div><span id="stat-special">0</span><em id="stat-special-label">Bullseyes</em></div>
+                <div><span id="stat-best-combo">0</span>Best Combo</div>
+                <div><span id="stat-civilians">0</span>Civilians Hit</div>
+            </div>
+
+            <div class="menu-buttons">
+                <button class="small-btn" id="result-menu-btn">Menu</button>
+                <button class="small-btn" id="result-levels-btn">Levels</button>
+                <button class="big-btn" id="result-retry-btn">Play Again</button>
+                <button class="big-btn" id="result-next-btn">Next Level →</button>
+            </div>
+        </div>
+        </div>
+
+    <!-- ===== Daayein deewar: rifles ===== -->
+    <aside class="gun-rack">
+        <div class="gun-mount" data-gun="huntingRifle" title="Ye gun chuno (4)">
+            <span class="gun-key">4</span>
+            <!-- Hunting rifle (scope ke saath) -->
+            <svg viewBox="0 0 220 60" class="gun" aria-hidden="true">
+                <path class="wood" d="M4 26 Q2 27 2 31 L2 44 Q2 48 6 47 L46 38 L60 40 L66 32 L120 32 L120 26 Z"/>
+                <rect class="metal" x="64" y="23" width="152" height="4" rx="1"/>
+                <rect class="metal-dark" x="60" y="22" width="40" height="8" rx="1"/>
+                <path class="metal-dark" d="M84 22 L88 14 L92 14 L90 22 Z"/>
+                <rect class="metal-dark" x="58" y="9" width="56" height="7" rx="3"/>
+                <path class="metal-dark" d="M58 12.5 L48 7 L48 18 Z M114 12.5 L124 6 L124 19 Z"/>
+                <rect class="metal-dark" x="68" y="16" width="4" height="6"/>
+                <rect class="metal-dark" x="98" y="16" width="4" height="6"/>
+                <path class="metal-dark" d="M92 30 L98 30 L95 38 Z"/>
+                <path class="trigger-guard" d="M66 32 Q66 42 76 42 Q84 42 84 32"/>
+            </svg>
+            <span class="gun-label">HUNTING RIFLE</span>
+        </div>
+
+        <div class="gun-mount" data-gun="sportRifle" title="Ye gun chuno (5)">
+            <span class="gun-key">5</span>
+            <!-- Sport rifle (magazine wala) -->
+            <svg viewBox="0 0 220 70" class="gun" aria-hidden="true">
+                <path class="metal-dark" d="M4 22 L40 24 L40 38 L8 46 Q4 47 4 43 Z"/>
+                <rect class="metal-dark" x="40" y="26" width="10" height="6"/>
+                <rect class="metal-dark" x="50" y="20" width="62" height="16" rx="2"/>
+                <rect class="metal" x="56" y="14" width="44" height="6" rx="1"/>
+                <path class="metal-dark" d="M62 36 L74 36 L68 60 L58 58 Z"/>
+                <path class="metal" d="M86 36 L100 36 L104 64 L92 66 Z"/>
+                <rect class="metal" x="112" y="21" width="56" height="13" rx="3"/>
+                <path class="slide-lines" d="M120 24 H160 M120 28 H160 M120 31 H160"/>
+                <rect class="metal-dark" x="168" y="25" width="44" height="4"/>
+                <rect class="metal-dark" x="208" y="23" width="9" height="8" rx="1"/>
+                <path class="metal-dark" d="M160 21 L160 13 L164 13 L164 21 Z"/>
+                <path class="trigger-guard" d="M74 36 Q74 46 82 46 Q88 46 88 36"/>
+            </svg>
+            <span class="gun-label">SPORT RIFLE</span>
+        </div>
+
+        <div class="gun-mount" data-gun="sniper" title="Ye gun chuno (6)">
+            <span class="gun-key">6</span>
+            <!-- Sniper rifle (bipod ke saath) -->
+            <svg viewBox="0 0 220 70" class="gun" aria-hidden="true">
+                <path class="metal-dark" d="M2 24 L44 22 L58 26 L58 38 L44 38 L10 48 Q2 50 2 44 Z"/>
+                <path class="metal-dark" d="M44 38 L56 38 L52 54 L42 52 Z"/>
+                <rect class="metal" x="56" y="24" width="56" height="12" rx="2"/>
+                <rect class="metal-dark" x="112" y="27" width="104" height="4" rx="1"/>
+                <rect class="metal-dark" x="208" y="25" width="9" height="8" rx="1"/>
+                <rect class="metal-dark" x="62" y="10" width="62" height="8" rx="3"/>
+                <path class="metal-dark" d="M62 14 L50 8 L50 20 Z M124 14 L138 7 L138 21 Z"/>
+                <circle class="metal" cx="92" cy="9" r="3"/>
+                <rect class="metal-dark" x="72" y="18" width="4" height="6"/>
+                <rect class="metal-dark" x="108" y="18" width="4" height="6"/>
+                <path class="trigger-guard" d="M60 36 Q60 46 70 46 Q78 46 78 36"/>
+                <path class="bipod" d="M150 31 L140 62 M150 31 L162 62"/>
+            </svg>
+            <span class="gun-label">SNIPER</span>
+        </div>
+    </aside>
+</div>
+
+<!-- Shooting bench: goliyon ke dabbe aur khali khokhe -->
+<div id="bench">
+    <div class="ammo-box"><span>9MM</span></div>
+    <div class="shells">
+        <i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <div class="ammo-box red"><span>12 GA</span></div>
+    <div class="warning-sign">⚠ EYE &amp; EAR PROTECTION REQUIRED</div>
+    <div class="ammo-box green"><span>.308</span></div>
+    <div class="shells">
+        <i></i><i></i><i></i>
+    </div>
+    <div class="ammo-box"><span>5.56</span></div>
+</div>
+
+<!-- Achievement khulne par upar se aane wala paigham -->
+<div id="toast"></div>
+
+<script src="game.js"></script>
+    </body>
+</html>

@@ -1,0 +1,1354 @@
+/* ===== Range ka mahol: deewar ===== */
+body {
+    margin: 0;
+    padding-bottom: 30px;
+    font-family: Arial, sans-serif;
+    /* Gehri grey deewar par sound-proof foam jaisi dhariyan */
+    background-color: #2b2d2f;
+    background-image:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 60px),
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.25) 0 2px, transparent 2px 60px),
+        radial-gradient(ellipse at top, #3d4144 0%, #1e2022 75%);
+    min-height: 100vh;
+}
+
+h1{
+    color: #f2f2f2;
+    text-align: center;
+    margin: 0;
+    letter-spacing: 1px;
+    text-shadow: 0 0 8px rgba(255, 170, 0, 0.6);
+}
+
+p{
+    color: #d9e4e4;
+    text-align: center;
+}
+
+#game-area {
+    width: 800px;
+    height: 500px;
+    flex-shrink: 0;
+    /* Range ki lane: peeche mitti ki deewar (backstop), aage ret jaisa farsh */
+    background:
+        linear-gradient(to bottom, #6b4f35 0%, #8a6a48 12%, transparent 12.5%),
+        repeating-linear-gradient(to bottom, transparent 0 99px, rgba(0,0,0,0.12) 99px 101px),
+        linear-gradient(to bottom, #e6d8b8, #cbb88f);
+    border: 6px solid #1a1a1a;
+    box-shadow: 0 0 0 2px #555, 0 10px 30px rgba(0, 0, 0, 0.7), inset 0 0 40px rgba(0, 0, 0, 0.25);
+    position: relative;
+    overflow: hidden;   /* crosshair ko game area ke bahar na jane de */
+    cursor: none;       /* asli mouse cursor chhupa do */
+}
+
+/* ===== Crosshair ===== */
+/* .crosshair-shape asli crosshair aur settings ke chhote preview dono par lagti hai.
+   Rang --ch-color se aata hai, shape class se: classic, cross, dot, circle-dot */
+.crosshair-shape {
+    --ch-color: rgb(0, 213, 255);
+    position: relative;
+    display: inline-block;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.crosshair-shape::before,
+.crosshair-shape::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--ch-color);
+}
+
+/* Classic: gola + plus (+) lines */
+.crosshair-shape.classic { border: 2px solid var(--ch-color); }
+.crosshair-shape.classic::before { width: calc(100% + 14px); height: 2px; }
+.crosshair-shape.classic::after  { width: 2px; height: calc(100% + 14px); }
+
+/* Cross: sirf plus (+), beech mein khali jagah */
+.crosshair-shape.cross::before {
+    width: calc(100% + 14px);
+    height: 2px;
+    background: linear-gradient(to right, var(--ch-color) 0 38%, transparent 38% 62%, var(--ch-color) 62%);
+}
+.crosshair-shape.cross::after {
+    width: 2px;
+    height: calc(100% + 14px);
+    background: linear-gradient(to bottom, var(--ch-color) 0 38%, transparent 38% 62%, var(--ch-color) 62%);
+}
+
+/* Dot: beech mein ek nuqta, aur halka sa gola jo spread dikhata hai */
+.crosshair-shape.dot { border: 1px dashed color-mix(in srgb, var(--ch-color) 45%, transparent); }
+.crosshair-shape.dot::before { width: 6px; height: 6px; border-radius: 50%; }
+.crosshair-shape.dot::after  { display: none; }
+
+/* Circle-dot: gola + beech mein nuqta */
+.crosshair-shape.circle-dot { border: 2px solid var(--ch-color); }
+.crosshair-shape.circle-dot::before { width: 4px; height: 4px; border-radius: 50%; }
+.crosshair-shape.circle-dot::after  { display: none; }
+
+/* Game area wala asli crosshair */
+#crosshair {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    transform: translate(-50%, -50%); /* center mouse ke bilkul upar */
+    pointer-events: none;             /* click crosshair ke through target tak jaye */
+    display: none;                    /* jab tak mouse andar na aaye, chhupa rahe */
+    z-index: 10;
+    transition: width 0.2s, height 0.2s; /* gun badalne par gola aaram se chhota/bada ho */
+}
+
+/* ===================================================================== */
+/* ===== Targets (game.js inhe banata hai) ===== */
+.target {
+    position: absolute;
+    transform-origin: 50% 100%;  /* girte waqt neeche se mude, jaise asli range target */
+}
+
+.target-face {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.target-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(2px 4px 3px rgba(0, 0, 0, 0.4));
+}
+
+/* Bullseye (practice) — gol, rings wala.
+   Center baqi rings se bara hai: 28%, phir har ring 18%.
+   Ye values game.js ke RING_EDGES se match honi chahiye! */
+.target.bullseye .target-face {
+    border-radius: 50%;
+    overflow: hidden;  /* hole gole se bahar na nikle */
+    background: radial-gradient(
+        circle closest-side,
+        red    0%,  red    28%,
+        white  28%, white  46%,
+        red    46%, red    64%,
+        white  64%, white  82%,
+        red    82%, red    100%
+    );
+    box-shadow: 0 0 0 2px black;
+}
+
+/* Naya target neeche se uth kar aaye */
+.target {
+    animation: target-up 0.25s ease-out;
+}
+@keyframes target-up {
+    from { transform: rotateX(80deg); opacity: 0; }
+    to   { transform: rotateX(0);     opacity: 1; }
+}
+
+/* Goli lagi: target peeche gir jaye */
+.target.down {
+    animation: target-down 0.3s ease-in forwards;
+}
+@keyframes target-down {
+    to { transform: rotateX(85deg) translateY(10px); opacity: 0; }
+}
+
+/* Waqt khatam: target dheere se gayab */
+.target.leave {
+    animation: target-leave 0.3s ease-in forwards;
+}
+@keyframes target-leave {
+    to { transform: scale(0.85); opacity: 0; }
+}
+
+/* Target ke upar time ki patti — hari se lal hoti, ghatti hui */
+.target-timer {
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: -12px;
+    height: 5px;
+    background: rgba(0, 0, 0, 0.35);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.target-timer span {
+    display: block;
+    height: 100%;
+    transform-origin: left;
+    animation: target-time 3s linear forwards;  /* waqt game.js deta hai */
+}
+@keyframes target-time {
+    0%   { transform: scaleX(1); background: #2ecc40; }
+    60%  { background: #ffd400; }
+    100% { transform: scaleX(0); background: #ff2d2d; }
+}
+
+/* ===== Bullet Holes ===== */
+.bullet-hole {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    /* beech mein kala, bahar jala hua bhoora kinara */
+    background: radial-gradient(circle, #111 0%, #111 45%, #5a3a1a 60%, transparent 75%);
+    animation: hole-pop 0.15s ease-out;
+}
+
+/* Miss wala hole background par halka sa, aur dheere se gayab */
+.bullet-hole.miss {
+    background: radial-gradient(circle, #333 0%, #333 40%, rgba(0, 0, 0, 0.25) 60%, transparent 75%);
+    animation: hole-pop 0.15s ease-out, hole-fade 2s ease-in forwards;
+}
+
+@keyframes hole-pop {
+    from { transform: translate(-50%, -50%) scale(2.5); opacity: 0.4; }
+    to   { transform: translate(-50%, -50%) scale(1);   opacity: 1; }
+}
+
+@keyframes hole-fade {
+    0%, 60% { opacity: 1; }
+    100%    { opacity: 0; }
+}
+
+/* ===== Recoil (goli chalne par crosshair ka jhatka) ===== */
+#crosshair.recoil {
+    animation: recoil 0.12s ease-out;
+}
+
+@keyframes recoil {
+    0%   { transform: translate(-50%, -50%) scale(1); }
+    /* --kick aur --kick-scale har gun ke liye JS set karta hai */
+    40%  { transform: translate(-50%, calc(-50% - var(--kick, 6px))) scale(var(--kick-scale, 1.3)); border-color: orange; }
+    100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+/* ===== Score Popup (+3, BULLSEYE! +5) ===== */
+.score-popup {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    pointer-events: none;
+    font-family: Arial, sans-serif;
+    font-weight: bold;
+    font-size: 20px;
+    color: #1a73e8;
+    text-shadow: 0 0 3px white, 0 0 3px white;
+    white-space: nowrap;
+    z-index: 20;
+    animation: popup-rise 1s ease-out forwards;
+}
+
+.score-popup.bullseye {
+    font-size: 30px;
+    color: gold;
+    text-shadow: 0 0 4px black, 0 0 8px orange;
+    animation: popup-rise 1s ease-out forwards, bullseye-pulse 0.3s ease-in-out 2;
+}
+
+@keyframes popup-rise {
+    0%   { opacity: 1; margin-top: 0; }
+    70%  { opacity: 1; }
+    100% { opacity: 0; margin-top: -40px; }
+}
+
+@keyframes bullseye-pulse {
+    0%, 100% { font-size: 30px; }
+    50%      { font-size: 38px; }
+}
+
+.score-popup.miss {
+    font-size: 18px;
+    color: #888;
+    text-shadow: 0 0 3px white;
+    animation: popup-rise 1s ease-out forwards, miss-shake 0.3s ease-in-out;
+}
+
+@keyframes miss-shake {
+    0%, 100% { margin-left: 0; }
+    25%      { margin-left: -6px; }
+    75%      { margin-left: 6px; }
+}
+
+/* Target ka purana hole dheere dheere gayab ho */
+.bullet-hole.fading {
+    animation: hole-fade-out 0.6s ease-out forwards;
+}
+
+@keyframes hole-fade-out {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+}
+
+/* ===== Screens: Menu, Levels, Intro, Result (game area ke andar) ===== */
+.screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 20px;
+    box-sizing: border-box;
+    background: rgba(10, 12, 14, 0.82);
+    font-family: Arial, sans-serif;
+    z-index: 5;  /* targets ke upar, crosshair (10) ke neeche */
+}
+.screen.active {
+    display: flex;
+    animation: screen-in 0.3s ease-out;
+}
+@keyframes screen-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+.screen p {
+    margin: 0;
+    font-size: 18px;
+    color: white;
+}
+
+.screen-title {
+    margin: 0 0 4px;
+    font-size: 48px;
+    color: #ff4d4d;
+    letter-spacing: 4px;
+    text-align: center;
+}
+.screen-title.passed { color: #2ecc40; }
+.screen-title.failed { color: #ff4d4d; }
+
+.screen .screen-sub {
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: #9aa5a5;
+}
+
+#final-score {
+    font-size: 32px;
+    font-weight: bold;
+    color: gold;
+}
+
+.menu-buttons {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-top: 18px;
+}
+
+/* ===== Bade Buttons: upar wala Menu button aur screens ke bade buttons (sab ek jaise) ===== */
+#start-btn,
+.big-btn {
+    padding: 14px 48px;
+    font-family: Arial, sans-serif;
+    font-size: 22px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: white;
+    background: linear-gradient(to bottom, #20b2aa, darkcyan);
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 5px 0 #005f5f, 0 8px 15px rgba(0, 0, 0, 0.25); /* neeche moti parchhai = 3D button */
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s, filter 0.1s;
+}
+
+#start-btn:hover,
+.big-btn:hover {
+    filter: brightness(1.12);
+    transform: translateY(-2px);
+    box-shadow: 0 7px 0 #005f5f, 0 12px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* Dabane par button sach mein neeche dabta hua lage */
+#start-btn:active,
+.big-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #005f5f, 0 3px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* Game chalte waqt ("Playing...") button halka aur band dikhe */
+#start-btn:disabled {
+    background: #9bbcbc;
+    box-shadow: 0 3px 0 #6f8f8f;
+    transform: none;
+    filter: none;
+    cursor: not-allowed;
+}
+
+/* Game area ke andar ke buttons par bhi crosshair hi cursor hai */
+.screen button {
+    cursor: none;
+}
+
+/* Menu ke bade buttons: neeche chhoti si tafseel */
+.big-btn small {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    font-weight: normal;
+    letter-spacing: 0.5px;
+    text-transform: none;
+    opacity: 0.85;
+}
+.big-btn.alt {
+    background: linear-gradient(to bottom, #e0a23a, #b07415);
+    box-shadow: 0 5px 0 #7a4f0c, 0 8px 15px rgba(0, 0, 0, 0.25);
+}
+
+/* Chhote, halke buttons (Back, Menu, Levels) */
+.small-btn {
+    padding: 10px 20px;
+    font-size: 15px;
+    font-weight: bold;
+    color: #d9e4e4;
+    background: transparent;
+    border: 2px solid #5f6b6b;
+    border-radius: 8px;
+}
+.small-btn:hover {
+    border-color: #e8c66a;
+    color: #e8c66a;
+}
+
+/* ===== High Score ===== */
+#high-score-box {
+    font-weight: bold;
+    color: gold;
+}
+
+.screen #new-high-score {  /* ".screen p" se zyada specific, taake ye styling lage */
+    display: none;  /* sirf naya record banne par JS dikhayega */
+    margin-top: 12px;
+    font-size: 28px;
+    font-weight: bold;
+    color: gold;
+    text-shadow: 0 0 10px orange;
+    animation: high-score-glow 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes high-score-glow {
+    from { transform: scale(1);    text-shadow: 0 0 6px orange; }
+    to   { transform: scale(1.12); text-shadow: 0 0 18px orange; }
+}
+
+/* Chhota, halka Reset button — Start jitna nazar na aaye */
+#reset-high-score-btn {
+    margin-left: 10px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: bold;
+    color: #b8860b;
+    background: transparent;
+    border: 1px solid #b8860b;
+    border-radius: 5px;
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+#reset-high-score-btn:hover {
+    color: white;
+    background-color: #c0392b;
+    border-color: #c0392b;
+}
+
+/* ===== Range ka Sign (heading) ===== */
+#range-sign {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    width: fit-content;
+    margin: 20px auto 0;
+    padding: 14px 30px;
+    background: linear-gradient(to bottom, #3a2a1c, #24190f);
+    border: 4px solid #8a6a48;
+    border-radius: 6px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+}
+
+/* Sign ke dono taraf lal "LIVE" batti jo jalti bujhti hai */
+.sign-light {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ff3b30;
+    box-shadow: 0 0 10px 3px rgba(255, 59, 48, 0.8);
+    animation: sign-blink 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes sign-blink {
+    from { opacity: 1; }
+    to   { opacity: 0.25; box-shadow: none; }
+}
+
+/* ===== Range: game area + dono taraf gun racks ===== */
+#range {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    gap: 28px;
+    margin-top: 20px;
+}
+
+.gun-rack {
+    width: 210px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    gap: 14px;
+    padding: 16px 12px;
+    /* Lakdi ka board jis par hathiyar lage hain */
+    background:
+        repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0 1px, transparent 1px 22px),
+        linear-gradient(to right, #5a4130, #6e5039 50%, #5a4130);
+    border: 4px solid #3a2a1c;
+    border-radius: 6px;
+    box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.5), 0 10px 25px rgba(0, 0, 0, 0.6);
+}
+
+.gun-mount {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 10px;
+}
+
+/* Deewar ki do khoontiyan jin par gun tangi hai */
+.gun-mount::before,
+.gun-mount::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e0e0e0, #6c6c6c);
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6);
+}
+.gun-mount::before { left: 30%; }
+.gun-mount::after  { right: 30%; }
+
+.gun {
+    width: 100%;
+    max-height: 90px;
+    filter: drop-shadow(3px 5px 3px rgba(0, 0, 0, 0.6));
+    transition: transform 0.2s;
+}
+
+.gun-mount:hover .gun {
+    transform: scale(1.08) rotate(-2deg);
+}
+
+/* Gun ke hisson ke rang */
+.gun .metal      { fill: #4a4f55; }
+.gun .metal-dark { fill: #25282b; }
+.gun .wood       { fill: #8b4f24; }
+.gun .trigger-guard,
+.gun .bipod      { fill: none; stroke: #25282b; stroke-width: 3; stroke-linecap: round; }
+.gun .slide-lines,
+.gun .grip-lines { fill: none; stroke: #6d737a; stroke-width: 1.2; }
+
+/* Pital (brass) ki chhoti plate par naam */
+.gun-label {
+    margin-top: 6px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #3a2a12;
+    background: linear-gradient(to bottom, #e8c66a, #b8902f);
+    border-radius: 3px;
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* ===== Shooting Bench (game area ke neeche) ===== */
+#bench {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 22px;
+    box-sizing: border-box;
+    width: 812px;  /* game area (800) + dono taraf ka border (6 + 6) */
+    margin: 0 auto;
+    padding: 14px 20px 18px;
+    background: linear-gradient(to bottom, #7a5a3c, #5a4130);
+    border-top: 6px solid #9a7550;
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 12px 25px rgba(0, 0, 0, 0.6);
+    position: relative;
+}
+
+/* Bench ke neeche peeli-kaali khatre wali patti */
+#bench::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -10px;
+    height: 10px;
+    background: repeating-linear-gradient(45deg, #f5c400 0 12px, #1a1a1a 12px 24px);
+    border-radius: 0 0 6px 6px;
+}
+
+.ammo-box {
+    width: 56px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(to bottom, #3c5a7a, #2a4058);
+    border-top: 6px solid #4e7296;
+    border-radius: 3px;
+    box-shadow: 2px 4px 5px rgba(0, 0, 0, 0.5);
+}
+.ammo-box.red   { background: linear-gradient(to bottom, #a3322a, #74221c); border-top-color: #c2463c; }
+.ammo-box.green { background: linear-gradient(to bottom, #4c6b34, #344a23); border-top-color: #628a44; }
+
+.ammo-box span {
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    color: #f5e6b8;
+}
+
+/* Khali khokhe (pital ke shell casings) */
+.shells {
+    display: flex;
+    gap: 5px;
+    align-items: flex-end;
+}
+.shells i {
+    width: 7px;
+    height: 18px;
+    background: linear-gradient(to right, #8a6a1f, #f0cf6a 45%, #a07a24);
+    border-radius: 2px 2px 1px 1px;
+    box-shadow: 1px 2px 2px rgba(0, 0, 0, 0.5);
+}
+.shells i:nth-child(2) { transform: rotate(70deg) translateX(6px); }
+.shells i:nth-child(4) { transform: rotate(-15deg); }
+.shells i:nth-child(5) { transform: rotate(90deg) translateX(4px); }
+
+.warning-sign {
+    align-self: center;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    color: #1a1a1a;
+    background: #f5c400;
+    border: 2px solid #1a1a1a;
+    border-radius: 4px;
+}
+
+/* Chhoti screen par gun racks chhupa do taake game area poora nazar aaye */
+@media (max-width: 1320px) {
+    .gun-rack { display: none; }
+}
+
+/* ===================================================================== */
+/* ===== Gun Selection ===== */
+#gun-box {
+    margin: 6px 0 2px;
+    font-size: 15px;
+}
+#gun-name {
+    font-weight: bold;
+    color: #e8c66a;
+}
+#controls-hint {
+    margin: 0 0 10px;
+    font-size: 12px;
+    color: #9aa5a5;
+}
+
+.gun-mount {
+    cursor: pointer;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    transition: border-color 0.2s, background-color 0.2s, opacity 0.2s;
+}
+.gun-mount:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Chuni hui gun: sunehri chamak */
+.gun-mount.selected {
+    border-color: #e8c66a;
+    background-color: rgba(232, 198, 106, 0.12);
+    box-shadow: 0 0 18px rgba(232, 198, 106, 0.45);
+}
+
+/* Kone mein chhota number (1–6) */
+.gun-key {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: bold;
+    color: #e8c66a;
+    background: rgba(0, 0, 0, 0.45);
+    border-radius: 4px;
+}
+
+/* Game ke dauran gun nahi badal sakte — baqi guns dheemi pad jayein */
+body.playing .gun-mount { cursor: not-allowed; }
+body.playing .gun-mount:not(.selected) { opacity: 0.4; }
+body.playing .gun-mount:hover .gun { transform: none; }
+
+/* ===== Crosshair Settings ===== */
+#crosshair-settings {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 0 12px;
+}
+.settings-label {
+    margin-left: 10px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #d9e4e4;
+}
+.ch-style-btn {
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1c1e20;
+    border: 2px solid #444;
+    border-radius: 8px;
+    cursor: pointer;
+    overflow: hidden;
+}
+.ch-color-btn {
+    width: 24px;
+    height: 24px;
+    border: 2px solid #444;
+    border-radius: 50%;
+    cursor: pointer;
+}
+.ch-style-btn:hover,
+.ch-color-btn:hover {
+    border-color: #888;
+}
+.ch-style-btn.selected,
+.ch-color-btn.selected {
+    border-color: #e8c66a;
+    box-shadow: 0 0 10px rgba(232, 198, 106, 0.6);
+}
+
+/* ===== HUD (game area ke andar) ===== */
+#combo {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    display: none;
+    font-size: 20px;
+    font-weight: bold;
+    color: #ffd400;
+    text-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+    z-index: 4;
+}
+
+#ammo-box {
+    position: absolute;
+    right: 14px;
+    bottom: 12px;
+    min-width: 110px;
+    padding: 6px 12px 8px;
+    text-align: right;
+    background: rgba(20, 20, 20, 0.75);
+    border-radius: 8px;
+    pointer-events: none;
+    z-index: 4;
+}
+#ammo-label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #9aa5a5;
+}
+#ammo-count {
+    font-size: 24px;
+    font-weight: bold;
+    color: white;
+}
+#ammo-count.low {
+    color: #ff4d4d;
+}
+
+/* Reload ki patti jo bharti hai */
+#reload-bar {
+    height: 4px;
+    margin-top: 4px;
+    width: 0;
+    background: #e8c66a;
+    border-radius: 2px;
+}
+#reload-bar.running {
+    animation: reload-fill var(--reload-time, 1000ms) linear forwards;
+}
+@keyframes reload-fill {
+    from { width: 0; }
+    to   { width: 100%; }
+}
+
+#reload-msg {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    display: none;
+    padding: 6px 16px;
+    font-size: 16px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    color: white;
+    background: rgba(192, 57, 43, 0.9);
+    border-radius: 6px;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 4;
+    animation: reload-blink 0.6s ease-in-out infinite alternate;
+}
+@keyframes reload-blink {
+    from { opacity: 1; }
+    to   { opacity: 0.55; }
+}
+
+/* ===== 3-2-1-GO Countdown ===== */
+#countdown {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 110px;
+    font-weight: bold;
+    color: white;
+    text-shadow: 0 0 20px rgba(0, 0, 0, 0.7), 0 0 4px black;
+    background: rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+    z-index: 6;
+}
+#countdown.tick {
+    animation: countdown-pop 0.7s ease-out;
+}
+@keyframes countdown-pop {
+    0%   { transform: scale(1.8); opacity: 0; }
+    30%  { transform: scale(1);   opacity: 1; }
+    100% { transform: scale(0.9); opacity: 0.8; }
+}
+
+/* ===== Round ki Report ===== */
+#stats {
+    display: grid;
+    grid-template-columns: repeat(3, 120px);
+    gap: 10px;
+    margin-top: 18px;
+}
+#stats div {
+    padding: 8px 4px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #9aa5a5;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 8px;
+}
+#stats div span {
+    display: block;
+    font-size: 22px;
+    font-weight: bold;
+    color: white;
+    letter-spacing: 0;
+}
+
+
+/* ===================================================================== */
+/* ===== World: target, holes, popups (scope isi ko zoom karta hai) ===== */
+#world {
+    position: absolute;
+    inset: 0;
+    transition: transform 0.15s ease-out; /* scope aaram se zoom ho */
+}
+
+/* ===== Screen Shake (bhaari guns) ===== */
+/* "translate" alag property hai, is liye scope ke zoom (transform) se nahi takrati */
+#world.shake {
+    animation: screen-shake 0.18s ease-out;
+}
+@keyframes screen-shake {
+    0%   { translate: 0 0; }
+    20%  { translate: calc(var(--shake) * -1) var(--shake); }
+    40%  { translate: var(--shake) calc(var(--shake) * -0.6); }
+    60%  { translate: calc(var(--shake) * -0.5) calc(var(--shake) * 0.4); }
+    80%  { translate: calc(var(--shake) * 0.3) 0; }
+    100% { translate: 0 0; }
+}
+
+/* ===== Muzzle Flash ===== */
+#muzzle-flash {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: radial-gradient(circle, #fffbe6 0%, #ffe066 30%, rgba(255, 140, 0, 0.6) 55%, transparent 72%);
+    pointer-events: none;
+    z-index: 9;
+    opacity: 0;
+}
+#muzzle-flash.flash {
+    animation: muzzle-flash 0.09s ease-out;
+}
+@keyframes muzzle-flash {
+    0%   { transform: translate(-50%, -50%) scale(0.4); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1.3); opacity: 0; }
+}
+
+/* ===== Sniper Scope ===== */
+#scope {
+    --x: 50%;
+    --y: 50%;
+    --scope-r: 150px;
+    position: absolute;
+    inset: 0;
+    display: none;
+    pointer-events: none;
+    z-index: 3;  /* world ke upar, HUD (ammo, combo) ke neeche */
+    /* Mouse ke gird gol "lens", baqi sab kaala */
+    background: radial-gradient(circle at var(--x) var(--y),
+        transparent 0 var(--scope-r),
+        #111 calc(var(--scope-r) + 1px) calc(var(--scope-r) + 6px),
+        rgba(0, 0, 0, 0.94) calc(var(--scope-r) + 7px));
+}
+
+/* Scope ki patli kaali lakeerein */
+#scope::before,
+#scope::after {
+    content: "";
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.85);
+}
+#scope::before { width: calc(var(--scope-r) * 2); height: 1px; }
+#scope::after  { width: 1px; height: calc(var(--scope-r) * 2); }
+
+/* Beech mein lal nuqta */
+#scope-dot {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: #ff2d2d;
+    box-shadow: 0 0 4px #ff2d2d;
+}
+
+#game-area.scoped #scope {
+    display: block;
+}
+/* Scope lage to apna crosshair chhupa do — scope ki lakeerein hi crosshair hain */
+#game-area.scoped #crosshair {
+    visibility: hidden;
+}
+
+/* ===================================================================== */
+/* ===== Mode ki line (upar) ===== */
+#mode-info {
+    margin: 4px 0;
+    font-size: 14px;
+    font-weight: bold;
+    color: #e8c66a;
+}
+
+/* ===== Campaign: Level Cards ===== */
+#level-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 190px);
+    gap: 14px;
+    margin: 12px 0 16px;
+}
+
+.level-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 12px 8px;
+    font-family: Arial, sans-serif;
+    color: white;
+    background: linear-gradient(to bottom, #3a2a1c, #24190f);
+    border: 2px solid #8a6a48;
+    border-radius: 10px;
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.level-card:hover {
+    transform: translateY(-3px);
+    border-color: #e8c66a;
+    box-shadow: 0 6px 16px rgba(232, 198, 106, 0.3);
+}
+.level-card.locked {
+    opacity: 0.45;
+    filter: grayscale(1);
+}
+.level-card.locked:hover {
+    transform: none;
+    border-color: #8a6a48;
+    box-shadow: none;
+}
+
+.level-num   { font-size: 26px; font-weight: bold; color: #e8c66a; }
+.level-name  { font-size: 15px; font-weight: bold; }
+.level-gun   { font-size: 12px; color: #9aa5a5; }
+.level-stars { font-size: 20px; letter-spacing: 2px; color: gold; }
+.level-best  { font-size: 11px; color: #9aa5a5; }
+
+/* ===== Level Intro ===== */
+#intro-gun {
+    font-size: 15px;
+    color: #e8c66a;
+}
+.screen #intro-desc {
+    max-width: 560px;
+    margin: 8px 0;
+    font-size: 16px;
+    line-height: 1.4;
+    text-align: center;
+    color: #d9e4e4;
+}
+#intro-legend {
+    display: flex;
+    gap: 24px;
+    font-size: 13px;
+    color: #d9e4e4;
+}
+.legend {
+    display: inline-block;
+    width: 12px;
+    height: 20px;
+    margin-right: 4px;
+    vertical-align: middle;
+    border-radius: 4px 4px 2px 2px;
+}
+.legend.terrorist { background: #3b4636; border-top: 6px solid #1f1f1f; }
+.legend.civilian  { background: #5b9bd5; border-top: 6px solid #e8bd92; }
+.screen #intro-stars {
+    margin-top: 10px;
+    font-size: 15px;
+    color: gold;
+}
+
+/* ===== Result ke Stars ===== */
+#result-stars {
+    display: flex;
+    gap: 10px;
+}
+.result-star {
+    font-size: 54px;
+    line-height: 1;
+    color: #3a3a3a;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.result-star.earned {
+    color: gold;
+    text-shadow: 0 0 14px orange;
+    animation: star-pop 0.4s ease-out;
+}
+@keyframes star-pop {
+    0%   { transform: scale(0.3) rotate(-30deg); }
+    70%  { transform: scale(1.3) rotate(10deg); }
+    100% { transform: scale(1) rotate(0); }
+}
+
+#stats em {
+    font-style: normal;
+}
+
+/* ===== Civilian ko goli lagi ===== */
+.score-popup.civilian-hit {
+    font-size: 24px;
+    color: #ff2d2d;
+    text-shadow: 0 0 4px white, 0 0 8px white;
+}
+
+/* Game area ka kinara pal bhar lal chamke */
+#game-area.danger {
+    animation: danger-flash 0.4s ease-out;
+}
+@keyframes danger-flash {
+    0%   { box-shadow: 0 0 0 2px #555, inset 0 0 120px rgba(255, 0, 0, 0.8); }
+    100% { box-shadow: 0 0 0 2px #555, 0 10px 30px rgba(0, 0, 0, 0.7), inset 0 0 40px rgba(0, 0, 0, 0.25); }
+}
+
+/* ===== Campaign mein gun fix hai — deewar wali guns lock ===== */
+body.campaign .gun-mount { cursor: not-allowed; }
+body.campaign .gun-mount:not(.selected) { opacity: 0.4; }
+body.campaign .gun-mount:hover .gun { transform: none; }
+
+/* ===================================================================== */
+/* ===== Screens khuli hon to HUD chhupa do ===== */
+#game-area.screen-open #ammo-box,
+#game-area.screen-open #combo,
+#game-area.screen-open #reload-msg,
+#game-area.screen-open #star-progress {
+    display: none !important;
+}
+
+/* ===== Pause: targets ki animations (time ki patti, girna) bhi ruk jayein ===== */
+#game-area.paused #world,
+#game-area.paused #world *,
+#game-area.paused #reload-bar {
+    animation-play-state: paused !important;
+}
+
+/* ===== Agle star ki patti (campaign) ===== */
+#star-progress {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    min-width: 220px;
+    padding: 5px 12px 7px;
+    text-align: center;
+    background: rgba(20, 20, 20, 0.7);
+    border-radius: 8px;
+    pointer-events: none;
+    z-index: 4;
+}
+#star-progress-text {
+    font-size: 13px;
+    font-weight: bold;
+    color: gold;
+}
+#star-progress-bar {
+    height: 5px;
+    margin-top: 4px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 3px;
+    overflow: hidden;
+}
+#star-progress-bar span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(to right, #e8c66a, gold);
+    transition: width 0.25s;
+}
+
+/* ===== Cover level ke dabbe (lakdi ke stacked crates) ===== */
+.cover {
+    position: absolute;
+    z-index: 2;  /* targets (1) ke aage */
+    overflow: hidden;
+    border: 3px solid #5a3e22;
+    border-radius: 3px;
+    box-sizing: border-box;
+    background:
+        linear-gradient(to bottom, transparent 49%, #5a3e22 49% 51%, transparent 51%),
+        repeating-linear-gradient(to bottom, #a87a48 0 18px, #8f6638 18px 20px);
+    box-shadow: 4px 6px 10px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(0, 0, 0, 0.3);
+}
+.target { z-index: 1; }
+
+/* Dabbe ke peeche se upar aana aur wapas chhupna */
+.target.in-cover {
+    animation: cover-pop 0.2s ease-out;
+}
+.target.in-cover.down,
+.target.in-cover.leave {
+    animation: cover-hide 0.25s ease-in forwards;
+}
+@keyframes cover-pop {
+    from { transform: translateY(62%); }
+    to   { transform: translateY(0); }
+}
+@keyframes cover-hide {
+    to { transform: translateY(62%); }
+}
+
+/* ===== Boss ===== */
+.boss-hp {
+    position: absolute;
+    left: 5%;
+    right: 5%;
+    top: -16px;
+    height: 8px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid #000;
+    border-radius: 4px;
+    overflow: hidden;
+}
+.boss-hp span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to right, #ff2d2d, #ff8a00);
+    transition: width 0.15s;
+}
+.target.boss.hurt .target-face {
+    animation: boss-hurt 0.15s ease-out;
+}
+@keyframes boss-hurt {
+    50% { filter: brightness(1.8) sepia(1) hue-rotate(-40deg) saturate(4); }
+}
+.score-popup.boss-down {
+    font-size: 34px;
+    color: #ff8a00;
+    text-shadow: 0 0 4px black, 0 0 12px #ff2d2d;
+}
+
+/* ===== Legend ke naye rang ===== */
+.legend.boss    { background: #5a1f1f; border-top: 6px solid #1f1f1f; }
+.legend.hostage { background: linear-gradient(to right, #5b9bd5 60%, #3b4636 60%); border-top: 6px solid #e8bd92; }
+#intro-legend {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 20px;
+    max-width: 620px;
+}
+
+/* ===== Levels screen: 9 cards fit ho jayein ===== */
+#levels-screen .screen-title { font-size: 32px; }
+#levels-screen #level-grid {
+    grid-template-columns: repeat(3, 180px);
+    gap: 10px;
+    margin: 8px 0 4px;
+}
+#levels-screen .level-card {
+    padding: 7px 6px;
+    gap: 1px;
+}
+#levels-screen .level-num   { font-size: 18px; }
+#levels-screen .level-name  { font-size: 13px; }
+#levels-screen .level-gun   { font-size: 11px; }
+#levels-screen .level-stars { font-size: 16px; }
+#levels-screen .menu-buttons { margin-top: 8px; }
+
+.small-btn.danger:hover {
+    color: #ff4d4d;
+    border-color: #ff4d4d;
+}
+
+/* ===== How to Play ===== */
+#tutorial-screen .screen-title { font-size: 34px; }
+#tutorial-cards {
+    display: flex;
+    gap: 16px;
+    margin: 6px 0;
+}
+.tutorial-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: 190px;
+    padding: 8px;
+    font-size: 12px;
+    color: #d9e4e4;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+}
+.tutorial-card b { font-size: 13px; color: white; }
+.tutorial-art { width: 50px; height: 100px; }
+.tutorial-art.wide { width: 69px; }
+#tutorial-controls {
+    margin: 6px 0 12px;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #d9e4e4;
+}
+#tutorial-controls b { color: #e8c66a; }
+
+/* ===== Achievements ===== */
+#achievements-screen .screen-title { font-size: 34px; }
+#achievement-list {
+    display: grid;
+    grid-template-columns: repeat(2, 300px);
+    gap: 8px;
+    margin: 8px 0 14px;
+}
+.achievement {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    opacity: 0.5;
+}
+.achievement.done {
+    opacity: 1;
+    background: rgba(232, 198, 106, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(232, 198, 106, 0.5);
+}
+.a-icon { font-size: 24px; }
+.a-text { display: flex; flex-direction: column; text-align: left; }
+.a-text b { font-size: 13px; color: white; }
+.a-text small { font-size: 11px; color: #9aa5a5; }
+#achievement-count { font-size: 12px; color: #9aa5a5; }
+
+/* ===== Toast (achievement ka paigham) ===== */
+#toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translate(-50%, -150%);
+    padding: 12px 22px;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    font-weight: bold;
+    color: #3a2a12;
+    background: linear-gradient(to bottom, #f5d77a, #d9a930);
+    border-radius: 10px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+    z-index: 100;
+    pointer-events: none;
+    transition: transform 0.35s ease-out;
+}
+#toast.show {
+    transform: translate(-50%, 0);
+}
+
+/* ===== Awaaz ke controls ===== */
+#mute-btn {
+    width: 34px;
+    height: 30px;
+    font-size: 16px;
+    background: #1c1e20;
+    border: 2px solid #444;
+    border-radius: 8px;
+    cursor: pointer;
+}
+#mute-btn:hover { border-color: #888; }
+#volume-slider {
+    width: 90px;
+    accent-color: #e8c66a;
+    cursor: pointer;
+}
